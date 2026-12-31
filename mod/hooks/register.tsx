@@ -9,7 +9,6 @@ const REFRESH_MS = 3000
 const TAIL_BYTES = [256 * 1024, 1024 * 1024]
 const PROMPT_CHARS = 70
 const STALE_MS = 24 * 60 * 60 * 1000
-const ASKS_PERMISSION = new Set(['permission_prompt', 'elicitation_dialog'])
 
 // Change the shape tag when SessionRow's fields change.
 const rows = atom({ plugin: 'session-finder', key: 'rows' } as const, [], {
@@ -417,29 +416,18 @@ export const register: Register = on => {
     return result
   })
 
-  on('classic.Notification', async ($, e, next) => {
-    const result = await next(e)
-    if (ASKS_PERMISSION.has(e.notification_type)) await writeOwnState($, 'permission', e.message)
-    return result
-  })
-
-  on('classic.PostToolUse', async ($, e, next) => {
-    await clearPermission($)
+  // Not the classic.* events: where an organization manages Claude Code, mods do not receive them.
+  on('session.state', async ($, e, next) => {
+    if (e.status !== 'waiting') await clearPermission($)
+    else if (e.waitingFor !== 'dialog open') {
+      const asks = e.waitingFor === 'permission prompt' ? '' : (e.waitingFor ?? '')
+      await writeOwnState($, 'permission', asks)
+    }
     return next(e)
   })
 
-  on('classic.PostToolUseFailure', async ($, e, next) => {
-    await clearPermission($)
-    return next(e)
-  })
-
-  on('classic.PermissionDenied', async ($, e, next) => {
-    await clearPermission($)
-    return next(e)
-  })
-
-  on('classic.SessionEnd', async ($, e, next) => {
-    const path = `${stateDir}/state/${await $.session.id()}.json`
+  on('session.end', async ($, e, next) => {
+    const path = `${stateDir}/state/${e.sessionId}.json`
     if (await $.fs.exists(path)) await $.fs.remove(path)
     return next(e)
   })
