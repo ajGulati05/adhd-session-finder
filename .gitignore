@@ -1,0 +1,9 @@
+# Written by Claude Code when it loads the mod.
+mod/.claude-plugin/types/
+mod/tsconfig.json
+
+# SwiftPM build output.
+menubar/.build/
+
+# Personal Claude Code settings.
+.claude/settings.local.json

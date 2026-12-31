@@ -1,0 +1,7 @@
+{
+  "name": "session-finder",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "A pane that lists live Claude Code sessions and focuses a session's Ghostty tab on click",
+  "types": "./types/index.d.ts"
+}
