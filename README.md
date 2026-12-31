@@ -82,7 +82,7 @@ osascript -e 'tell application "System Events" to make login item at end with pr
 | `◌` | Stale: idle for more than a day |
 
 Each row shows the repo, the session name, the git branch, the time of the last activity, the
-start time and your last prompt. A session that waits for a permission also shows what it asks.
+start time and your last prompt. A session that waits for a permission says so.
 
 A session stops needing you when you click it in the app or the pane, or when you look at its
 Ghostty tab while the app runs. It needs you again when it next waits. A turn that you stop

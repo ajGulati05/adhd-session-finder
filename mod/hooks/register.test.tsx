@@ -296,38 +296,41 @@ test('the session records when it waits for permission, finishes, works and ends
   const { files } = setup(on, OK)
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('classic.Notification', () => ({}))
-  on('classic.PostToolUse', () => ({}))
-  on('classic.SessionEnd', () => ({}))
+  on('session.state', (_, e) => ({ status: e.status }))
+  on('session.end', (_, e) => ({ sessionId: e.sessionId }))
   await $.session.start(START)
   const own = () => JSON.parse(files[`${STATE}/state/bbb.json`] ?? 'null') as Record<string, unknown> | null
 
   await $.turn.start({ text: 'deploy it', turnId: 't1' })
   expect(own()?.['waiting']).toBeNull()
 
-  await $.classic.Notification({ message: ASK, notification_type: 'permission_prompt' })
-  expect(own()).toEqual({ waiting: 'permission', at: NOW, message: ASK })
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  expect(own()).toEqual({ waiting: 'permission', at: NOW, message: '' })
+  await $.session.state({ status: 'busy' })
+  expect(own()?.['waiting']).toBeNull()
 
-  await $.classic.Notification({ message: 'Claude is waiting for your input', notification_type: 'idle_prompt' })
-  expect(own()?.['waiting']).toBe('permission')
+  await $.session.state({ status: 'waiting', waitingFor: 'input needed' })
+  expect(own()).toEqual({ waiting: 'permission', at: NOW, message: 'input needed' })
+  await $.session.state({ status: 'idle' })
+  expect(own()?.['waiting']).toBeNull()
 
-  await $.classic.PostToolUse({
-    tool_name: 'Bash',
-    tool_input: { command: 'ls' },
-    tool_response: 'ok',
-    tool_use_id: 'u1',
-  })
+  await $.session.state({ status: 'waiting', waitingFor: 'dialog open' })
   expect(own()?.['waiting']).toBeNull()
 
   const done = { answer: 'Deployed.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as const
   await $.turn.complete({ ...done, agentId: 'sub-1' })
   expect(own()?.['waiting']).toBeNull()
   await $.turn.complete(done)
+  await $.session.state({ status: 'idle' })
   expect(own()).toEqual({ waiting: 'done', at: NOW, message: 'Deployed.' })
 
   await $.turn.complete({ ...done, isAborted: true, reason: 'aborted' })
   expect(own()?.['waiting']).toBeNull()
 
-  await $.classic.SessionEnd({ reason: 'other' })
+  await $.turn.complete(done)
+  await $.turn.complete({ ...done, answer: '' })
+  expect(own()?.['waiting']).toBeNull()
+
+  await $.session.end({ reason: 'other', sessionId: 'bbb', resume: { id: 'bbb' } })
   expect(files[`${STATE}/state/bbb.json`]).toBeUndefined()
 })
