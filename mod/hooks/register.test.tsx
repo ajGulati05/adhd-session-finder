@@ -327,6 +327,10 @@ test('the session records when it waits for permission, finishes, works and ends
   await $.turn.complete({ ...done, isAborted: true, reason: 'aborted' })
   expect(own()?.['waiting']).toBeNull()
 
+  await $.turn.complete(done)
+  await $.turn.complete({ ...done, answer: '' })
+  expect(own()?.['waiting']).toBeNull()
+
   await $.session.end({ reason: 'other', sessionId: 'bbb', resume: { id: 'bbb' } })
   expect(files[`${STATE}/state/bbb.json`]).toBeUndefined()
 })

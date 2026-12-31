@@ -412,7 +412,9 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (!e.agentId) await writeOwnState($, e.isAborted ? '' : 'done', shortText(e.answer, 120))
+    // Esc at a permission prompt ends the turn as an answer with no text.
+    const isStopped = e.isAborted || (e.reason === 'answer' && e.answer === '')
+    if (!e.agentId) await writeOwnState($, isStopped ? '' : 'done', shortText(e.answer, 120))
     return result
   })
 
